@@ -175,7 +175,7 @@
         const pinPopupClose = document.getElementById('pin-popup-close');
 
         // DEFAULT PIN: Silakan ubah angka ini jika ingin PIN lain
-        const SECRET_PIN = "1902";
+        const SECRET_PIN = "2416";
 
         let pinAttempt = 0;
         let popupTimeout = null;
@@ -955,6 +955,9 @@ function tutupHalamanLilin() {
             tapHint.className = 'tap-hint';
         }
 
+        const btnKadoAkhir = document.getElementById('btn-ke-kado-akhir');
+        if (btnKadoAkhir) btnKadoAkhir.classList.remove('show-gift-cta');
+
         if (progressBar) progressBar.classList.remove('show-bar');
         if (progressFill) progressFill.style.width = '0%';
         if (cakeContainer) cakeContainer.classList.remove('holding', 'candles-out');
@@ -1182,6 +1185,11 @@ function tampilkanTahap3() {
                 msg.textContent = 'Semoga apa yang kamu doakan dan inginkan segera terlaksana yaa, Aamiin 🤍';
                 msg.className = 'candle-message show-msg final-msg';
             }
+
+            setTimeout(() => {
+                const btnKadoAkhir = document.getElementById('btn-ke-kado-akhir');
+                if (btnKadoAkhir) btnKadoAkhir.classList.add('show-gift-cta');
+            }, 1200);
         }, 550);
     }, flames.length * 400 + 450);
 
@@ -1660,45 +1668,65 @@ function tutupSuratBotol() {
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-        const card = document.querySelector('.video-memory-card');
-        if (!card) return;
+        const semuaKartu = document.querySelectorAll('.video-memory-card');
+        if (semuaKartu.length === 0) return;
 
-        const video = card.querySelector('.memory-video');
-        const btn = card.querySelector('.video-mute-btn');
-        const viewport = card.querySelector('.video-viewport');
-        if (!video) return;
+        semuaKartu.forEach((card) => {
+            const video = card.querySelector('.memory-video');
+            const btn = card.querySelector('.video-mute-btn');
+            const viewport = card.querySelector('.video-viewport');
+            if (!video) return;
 
-        video.defaultMuted = true;
-        video.muted = true;
-        video.playsInline = true;
-        perbaruiTampilanKartuVideo(card, true);
+            video.defaultMuted = true;
+            video.muted = true;
+            video.playsInline = true;
+            perbaruiTampilanKartuVideo(card, true);
 
-        video.addEventListener('loadedmetadata', function () {
-            if (video.videoWidth && video.videoHeight && viewport) {
-                viewport.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+            video.addEventListener('loadedmetadata', function () {
+                if (video.videoWidth && video.videoHeight && viewport) {
+                    viewport.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+                }
+            });
+
+            if (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+
+                    if (video.muted) {
+                        // Matikan suara video lain agar tidak tabrakan
+                        semuaKartu.forEach((otherCard) => {
+                            if (otherCard === card) return;
+                            const otherVideo = otherCard.querySelector('.memory-video');
+                            if (otherVideo) otherVideo.muted = true;
+                            perbaruiTampilanKartuVideo(otherCard, true);
+                        });
+
+                        jedaBacksoundSementara();
+                        video.muted = false;
+                        video.volume = 1;
+                        video.play().catch(() => { });
+                        perbaruiTampilanKartuVideo(card, false);
+                    } else {
+                        video.muted = true;
+                        perbaruiTampilanKartuVideo(card, true);
+
+                        const masihAdaYangUnmute = Array.from(semuaKartu).some((c) => {
+                            const v = c.querySelector('.memory-video');
+                            return v && !v.muted;
+                        });
+                        if (!masihAdaYangUnmute) {
+                            lanjutkanBacksoundJikaPerlu();
+                        }
+                    }
+                });
             }
         });
 
-        if (btn) {
-            btn.addEventListener('click', function (e) {
-                e.stopPropagation();
-
-                if (video.muted) {
-                    jedaBacksoundSementara();
-                    video.muted = false;
-                    video.volume = 1;
-                    video.play().catch(() => { });
-                    perbaruiTampilanKartuVideo(card, false);
-                } else {
-                    video.muted = true;
-                    perbaruiTampilanKartuVideo(card, true);
-                    lanjutkanBacksoundJikaPerlu();
-                }
-            });
-        }
-
         const videoObserver = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
+                const video = entry.target;
+                const card = video.closest('.video-memory-card');
+
                 if (entry.isIntersecting) {
                     if (video.paused) {
                         video.play().catch(() => { });
@@ -1707,7 +1735,14 @@ function tutupSuratBotol() {
                     if (!video.muted) {
                         video.muted = true;
                         perbaruiTampilanKartuVideo(card, true);
-                        lanjutkanBacksoundJikaPerlu();
+
+                        const masihAdaYangUnmute = Array.from(semuaKartu).some((c) => {
+                            const v = c.querySelector('.memory-video');
+                            return v && !v.muted;
+                        });
+                        if (!masihAdaYangUnmute) {
+                            lanjutkanBacksoundJikaPerlu();
+                        }
                     }
                     if (!video.paused) {
                         video.pause();
@@ -1720,12 +1755,334 @@ function tutupSuratBotol() {
         });
 
         window.aktifkanAutoplayVideoKenangan = function () {
-            videoObserver.observe(video);
+            semuaKartu.forEach((card) => {
+                const video = card.querySelector('.memory-video');
+                if (video) videoObserver.observe(video);
+            });
         };
 
         const mainContent = document.getElementById('main-content');
         if (mainContent && !mainContent.classList.contains('hidden')) {
             window.aktifkanAutoplayVideoKenangan();
+        }
+    });
+})();
+
+// ==========================================
+// GIFT PALING BAWAH: AKUN eFOOTBALL × MY KONAMI
+// ==========================================
+function lanjutKeKadoAkhir() {
+    tutupHalamanLilin();
+    setTimeout(() => {
+        const giftSection = document.getElementById('efootball-gift-section');
+        if (giftSection) {
+            giftSection.classList.add('is-visible');
+            giftSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, 850);
+}
+
+(function () {
+    let sedangTransisiSegel = false;
+    let segelSudahTerbuka = false;
+
+    function salinTeksKeClipboard(teks) {
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(teks);
+        }
+        return new Promise((resolve, reject) => {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = teks;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                ta.style.top = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const berhasil = document.execCommand('copy');
+                ta.remove();
+                if (berhasil) resolve();
+                else reject(new Error('Copy gagal'));
+            } catch (err) {
+                reject(err);
+            }
+        });
+    }
+
+    function pecahkanPartikelSegel() {
+        const container = document.getElementById('ef-pack-sparks');
+        if (!container) return;
+        container.innerHTML = '';
+
+        for (let i = 0; i < 18; i++) {
+            const dot = document.createElement('span');
+            dot.className = 'ef-spark-dot' + (i % 3 === 0 ? ' alt' : '');
+            const startX = 15 + Math.random() * 70;
+            const angle = (Math.random() * Math.PI * 2);
+            const dist = 36 + Math.random() * 68;
+            dot.style.left = startX + '%';
+            dot.style.top = '34px';
+            dot.style.setProperty('--tx', Math.round(Math.cos(angle) * dist) + 'px');
+            dot.style.setProperty('--ty', Math.round(Math.sin(angle) * dist) + 'px');
+            container.appendChild(dot);
+        }
+
+        setTimeout(() => {
+            container.innerHTML = '';
+        }, 850);
+    }
+
+    function resetPosisiTearStrip() {
+        const handle = document.getElementById('ef-tear-handle');
+        const fill = document.getElementById('ef-tear-fill');
+        const label = document.getElementById('ef-tear-label');
+        if (handle) {
+            handle.style.transition = 'transform 0.25s ease';
+            handle.style.transform = 'translateX(0px)';
+        }
+        if (fill) {
+            fill.style.transition = 'width 0.25s ease';
+            fill.style.width = '0%';
+        }
+        if (label) {
+            label.style.opacity = '1';
+        }
+    }
+
+    window.bukaSegelEfootball = function () {
+        if (sedangTransisiSegel || segelSudahTerbuka) return;
+        sedangTransisiSegel = true;
+        segelSudahTerbuka = true;
+
+        const packStage = document.getElementById('ef-pack-stage');
+        const passWrapper = document.getElementById('ef-pass-wrapper');
+        const strip = document.getElementById('ef-tear-strip');
+        const handle = document.getElementById('ef-tear-handle');
+        const fill = document.getElementById('ef-tear-fill');
+        const label = document.getElementById('ef-tear-label');
+
+        if (!packStage || !passWrapper) {
+            sedangTransisiSegel = false;
+            return;
+        }
+
+        // Animasi sobek penuh pada segel atas
+        if (strip && handle && fill) {
+            const maxSlide = Math.max(0, strip.clientWidth - handle.offsetWidth - 10);
+            handle.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+            fill.style.transition = 'width 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+            handle.style.transform = 'translateX(' + maxSlide + 'px)';
+            fill.style.width = '100%';
+            if (label) label.style.opacity = '0';
+        }
+
+        pecahkanPartikelSegel();
+
+        setTimeout(() => {
+            packStage.classList.add('pack-hiding');
+        }, 280);
+
+        setTimeout(() => {
+            packStage.style.display = 'none';
+            passWrapper.style.display = 'flex';
+            passWrapper.setAttribute('aria-hidden', 'false');
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    passWrapper.classList.add('pass-visible');
+                    sedangTransisiSegel = false;
+                });
+            });
+        }, 680);
+    };
+
+    window.tutupSegelEfootball = function () {
+        if (sedangTransisiSegel || !segelSudahTerbuka) return;
+        sedangTransisiSegel = true;
+
+        const packStage = document.getElementById('ef-pack-stage');
+        const passWrapper = document.getElementById('ef-pass-wrapper');
+        if (!packStage || !passWrapper) {
+            sedangTransisiSegel = false;
+            return;
+        }
+
+        passWrapper.classList.remove('pass-visible');
+        passWrapper.setAttribute('aria-hidden', 'true');
+
+        setTimeout(() => {
+            passWrapper.style.display = 'none';
+            resetPosisiTearStrip();
+            packStage.style.display = 'flex';
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    packStage.classList.remove('pack-hiding');
+                    segelSudahTerbuka = false;
+                    sedangTransisiSegel = false;
+                });
+            });
+        }, 460);
+    };
+
+    window.tandaiPortalKonamiDibuka = function () {
+        const step = document.getElementById('ef-step-portal');
+        if (step) step.classList.add('step-completed');
+    };
+
+    let emailCopyTimer = null;
+    window.salinEmailKonami = function () {
+        const email = 'alaazahlaa@gmail.com';
+        const btn = document.getElementById('ef-copy-email-btn');
+        const label = document.getElementById('ef-copy-email-label');
+        const step = document.getElementById('ef-step-email');
+
+        salinTeksKeClipboard(email).then(() => {
+            if (step) step.classList.add('step-completed');
+            if (btn) btn.classList.add('is-copied');
+            if (label) label.textContent = 'Tersalin';
+
+            if (emailCopyTimer) clearTimeout(emailCopyTimer);
+            emailCopyTimer = setTimeout(() => {
+                if (btn) btn.classList.remove('is-copied');
+                if (label) label.textContent = 'Salin';
+            }, 2200);
+        }).catch(() => { });
+    };
+
+    function cekSemuaClueTerbuka() {
+        const semuaToken = document.querySelectorAll('.ef-clue-token');
+        const semuaTerbuka = Array.from(semuaToken).every((t) => t.classList.contains('is-unlocked'));
+        if (semuaTerbuka) {
+            const summary = document.getElementById('ef-clue-summary');
+            const revealAllBtn = document.getElementById('ef-reveal-all-btn');
+            const stepClue = document.getElementById('ef-step-clue');
+            if (summary) summary.classList.add('summary-visible');
+            if (revealAllBtn) revealAllBtn.classList.add('hidden-action');
+            if (stepClue) stepClue.classList.add('step-completed');
+        }
+    }
+
+    window.bukaSatuClue = function (el) {
+        if (!el || el.classList.contains('is-unlocked')) return;
+        el.classList.add('is-unlocked');
+        cekSemuaClueTerbuka();
+    };
+
+    window.bukaSemuaCluePassword = function () {
+        const semuaToken = document.querySelectorAll('.ef-clue-token');
+        semuaToken.forEach((token, idx) => {
+            setTimeout(() => {
+                token.classList.add('is-unlocked');
+                cekSemuaClueTerbuka();
+            }, idx * 130);
+        });
+    };
+
+    let draftCopyTimer = null;
+    window.salinDraftPassword = function () {
+        const input = document.getElementById('ef-password-draft');
+        const btn = document.getElementById('ef-copy-draft-btn');
+        const label = document.getElementById('ef-copy-draft-label');
+        if (!input) return;
+
+        const val = input.value.trim();
+        if (!val) {
+            input.focus();
+            return;
+        }
+
+        salinTeksKeClipboard(val).then(() => {
+            if (btn) btn.classList.add('is-copied');
+            if (label) label.textContent = 'Tersalin';
+
+            if (draftCopyTimer) clearTimeout(draftCopyTimer);
+            draftCopyTimer = setTimeout(() => {
+                if (btn) btn.classList.remove('is-copied');
+                if (label) label.textContent = 'Salin';
+            }, 2200);
+        }).catch(() => { });
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const strip = document.getElementById('ef-tear-strip');
+        const handle = document.getElementById('ef-tear-handle');
+        const fill = document.getElementById('ef-tear-fill');
+        const label = document.getElementById('ef-tear-label');
+        const packCard = document.getElementById('ef-pack-card');
+
+        // Interaksi geser (drag/swipe) maupun ketuk (tap) pada segel
+        if (strip && handle && fill) {
+            let sedangGeser = false;
+            let startX = 0;
+            let maxSlide = 0;
+            let deltaTerakhir = 0;
+
+            strip.addEventListener('pointerdown', function (e) {
+                if (segelSudahTerbuka || sedangTransisiSegel) return;
+                sedangGeser = true;
+                startX = e.clientX;
+                deltaTerakhir = 0;
+                maxSlide = Math.max(1, strip.clientWidth - handle.offsetWidth - 10);
+                handle.style.transition = 'none';
+                fill.style.transition = 'none';
+                if (strip.setPointerCapture) {
+                    try { strip.setPointerCapture(e.pointerId); } catch (_) { }
+                }
+            });
+
+            strip.addEventListener('pointermove', function (e) {
+                if (!sedangGeser) return;
+                deltaTerakhir = Math.max(0, Math.min(maxSlide, e.clientX - startX));
+                const progress = deltaTerakhir / maxSlide;
+
+                handle.style.transform = 'translateX(' + deltaTerakhir + 'px)';
+                fill.style.width = Math.round(progress * 100) + '%';
+                if (label) label.style.opacity = String(Math.max(0, 1 - progress * 1.6));
+
+                if (progress >= 0.65) {
+                    sedangGeser = false;
+                    window.bukaSegelEfootball();
+                }
+            });
+
+            function akhiriGeser() {
+                if (!sedangGeser) return;
+                sedangGeser = false;
+
+                // Jika hanya diketuk / klik ringan (< 10px), langsung buka segel agar praktis
+                if (deltaTerakhir < 10) {
+                    window.bukaSegelEfootball();
+                } else {
+                    resetPosisiTearStrip();
+                }
+            }
+
+            strip.addEventListener('pointerup', akhiriGeser);
+            strip.addEventListener('pointercancel', akhiriGeser);
+
+            strip.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    window.bukaSegelEfootball();
+                }
+            });
+        }
+
+        // Efek tilt 3D halus pada kartu pack di layar desktop
+        if (packCard && window.matchMedia('(hover: hover)').matches) {
+            packCard.addEventListener('mousemove', function (e) {
+                if (segelSudahTerbuka) return;
+                const rect = packCard.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width - 0.5;
+                const y = (e.clientY - rect.top) / rect.height - 0.5;
+                packCard.style.transform = 'rotateY(' + (x * 10).toFixed(2) + 'deg) rotateX(' + (-y * 10).toFixed(2) + 'deg)';
+            });
+
+            packCard.addEventListener('mouseleave', function () {
+                packCard.style.transform = '';
+            });
         }
     });
 })();
